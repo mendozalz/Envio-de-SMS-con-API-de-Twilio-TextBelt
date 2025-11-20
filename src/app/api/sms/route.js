@@ -1,24 +1,29 @@
 import { NextResponse } from "next/server";
-import twilio from "twilio";
-
-const accountSid = process.env.TWILIO_ACCOUNT_SID;
-const authToken = process.env.TWILIO_AUTH_TOKEN;
-const fromNumber = process.env.TWILIO_PHONE_NUMBER;
-const client = twilio(accountSid, authToken);
 
 export async function POST(request) {
     try {
         const data = await request.json();
-        const message = await client.messages.create({
-            body: data.message,
-            from: fromNumber,
-            to: data.phoneNumber
-        })
-        console.log(message.sid);
         
-        return NextResponse.json({message: 'Message sent'})
+        const response = await fetch('https://textbelt.com/text', {
+            method: 'post',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone: data.phoneNumber,
+                message: data.message,
+                key: 'textbelt',
+            }),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            return NextResponse.json({ message: 'Message sent' });
+        } else {
+            console.log(result);
+            return NextResponse.json({ message: 'Error sending message: ' + (result.error || 'Unknown error') }, { status: 400 });
+        }
     } catch (error) {
         console.log(error);
-        return NextResponse.json({message: 'Error sending message'}, {status: 400})
+        return NextResponse.json({ message: 'Error sending message' }, { status: 500 });
     }   
 }
